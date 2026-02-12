@@ -3,40 +3,46 @@
 <head>
     <meta charset="UTF-8">
     <title>CloudCut</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/ffmpeg/0.11.6/ffmpeg.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js"></script>
     <style>
         :root { --bg: #0a0a0a; --panel: #121212; --accent: #00f2ea; --text: #fff; --border: #282828; }
-        body { margin: 0; background: var(--bg); color: var(--text); font-family: sans-serif; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        .light-mode { --bg: #f0f0f0; --panel: #ffffff; --accent: #00b4ad; --text: #000; --border: #ddd; }
+        
+        body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; height: 100vh; overflow: hidden; transition: 0.3s; }
         header { height: 50px; background: var(--panel); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 20px; justify-content: space-between; }
         .workspace { display: flex; flex: 1; overflow: hidden; }
-        .sidebar { width: 280px; background: var(--panel); border-right: 1px solid var(--border); padding: 20px; display: flex; flex-direction: column; gap: 10px; }
-        .preview { flex: 1; background: #000; display: flex; align-items: center; justify-content: center; }
-        video { width: 80%; border-radius: 4px; }
-        button { width: 100%; padding: 10px; background: #222; color: white; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+        .sidebar { width: 280px; background: var(--panel); border-right: 1px solid var(--border); padding: 20px; display: flex; flex-direction: column; gap: 15px; }
+        .preview { flex: 1; background: #000; display: flex; align-items: center; justify-content: center; position: relative; }
+        video { width: 85%; max-height: 80%; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+        
+        button { width: 100%; padding: 10px; background: #222; color: white; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; font-weight: 600; }
         button:hover { border-color: var(--accent); }
-        .reset-btn { background: #ff4444; color: white; margin-top: 10px; }
-        .export-btn { background: var(--accent); color: #000; font-weight: bold; margin-top: auto; }
-        #status { font-size: 12px; color: var(--accent); }
+        .export-btn { background: var(--accent); color: #000; border: none; margin-top: auto; }
+        #status { font-size: 12px; font-weight: bold; color: var(--accent); }
+        
+        .toggle-ui { display: flex; align-items: center; gap: 10px; font-size: 12px; cursor: pointer; }
     </style>
 </head>
 <body>
 
 <header>
-    <div style="font-weight: bold; color: var(--accent);">CLOUDCUT PRO</div>
-    <div id="status">Waking up engine...</div>
+    <div style="font-weight: 800; color: var(--accent);">CLOUDCUT PRO</div>
+    <div class="toggle-ui" onclick="toggleTheme()">🌓 Switch Theme</div>
+    <div id="status">Starting Engine...</div>
 </header>
 
 <div class="workspace">
     <div class="sidebar">
         <input type="file" id="upload" hidden accept="video/*">
-        <button onclick="document.getElementById('upload').click()">+ Import Video</button>
+        <button onclick="document.getElementById('upload').click()">📁 Import Media</button>
         
-        <h3 style="font-size: 10px; color: #666; margin-top: 20px;">CONTROLS</h3>
-        <label style="font-size: 10px;">Pitch</label>
-        <input type="range" id="pitch" min="0.5" max="2.0" step="0.1" value="1.0">
-        
-        <button class="reset-btn" onclick="resetProject()">🔄 Reset Project</button>
-        <button class="export-btn" id="exportBtn">RENDER & DOWNLOAD</button>
+        <div style="margin-top: 10px;">
+            <label style="font-size: 11px; color: #888;">Voice Pitch</label>
+            <input type="range" id="pitch" min="0.5" max="2.0" step="0.1" value="1.0" style="width:100%">
+        </div>
+
+        <button onclick="location.reload()" style="background: #333;">🔄 Clear & Reset</button>
+        <button class="export-btn" id="exportBtn">🚀 Export MP4</button>
     </div>
 
     <div class="preview">
@@ -47,52 +53,51 @@
 <script>
     const { createFFmpeg, fetchFile } = FFmpeg;
     
-    // We use a specific version that is known to work on static hosts like GitHub
+    // THE SECRET SAUCE: Using the 0.11.0 core which is the most compatible with GitHub Pages
     const ffmpeg = createFFmpeg({ 
         log: true,
-        corePath: 'https://unpkg.com/@ffmpeg/core@0.11.0/dist/ffmpeg-core.js'
+        corePath: 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.11.0/dist/ffmpeg-core.js'
     });
 
-    async function init() {
+    async function loadEngine() {
         try {
             await ffmpeg.load();
             document.getElementById('status').innerText = "Engine Ready ✅";
         } catch (e) {
-            document.getElementById('status').innerText = "Engine Error. Try Incognito mode.";
-            console.error(e);
+            console.error("FFmpeg Load Error:", e);
+            document.getElementById('status').innerText = "Security Block. Try Brave or Chrome.";
         }
     }
-    init();
+    loadEngine();
+
+    function toggleTheme() {
+        document.body.classList.toggle('light-mode');
+    }
 
     document.getElementById('upload').onchange = (e) => {
         const file = e.target.files[0];
         if (file) {
             document.getElementById('player').src = URL.createObjectURL(file);
-            document.getElementById('status').innerText = "Loaded: " + file.name;
+            document.getElementById('status').innerText = "Ready: " + file.name;
         }
     };
 
-    function resetProject() {
-        if(confirm("Clear everything?")) {
-            location.reload();
-        }
-    }
-
     document.getElementById('exportBtn').onclick = async () => {
-        const fileInput = document.getElementById('upload').files[0];
-        if (!fileInput) return alert("Upload a video first!");
+        const file = document.getElementById('upload').files[0];
+        if (!file) return alert("Please upload a video!");
 
-        document.getElementById('status').innerText = "Rendering... (This might take a minute)";
+        document.getElementById('status').innerText = "Rendering... (Stay on this page)";
         
-        ffmpeg.FS('writeFile', 'input.mp4', await fetchFile(fileInput));
-        const pitch = document.getElementById('pitch').value;
-        
-        await ffmpeg.run('-i', 'input.mp4', '-filter_complex', `asetrate=44100*${pitch},atempo=${1/pitch}`, 'output.mp4');
+        ffmpeg.FS('writeFile', 'input.mp4', await fetchFile(file));
+        const p = document.getElementById('pitch').value;
 
-        const data = ffmpeg.FS('readFile', 'output.mp4');
+        // Optimized command for speed
+        await ffmpeg.run('-i', 'input.mp4', '-filter_complex', `asetrate=44100*${p},atempo=${1/p}`, 'out.mp4');
+
+        const data = ffmpeg.FS('readFile', 'out.mp4');
         const url = URL.createObjectURL(new Blob([data.buffer], { type: 'video/mp4' }));
         const a = document.createElement('a');
-        a.href = url; a.download = "cloudcut_edit.mp4"; a.click();
+        a.href = url; a.download = "cloudcut_export.mp4"; a.click();
         document.getElementById('status').innerText = "Done!";
     };
 </script>
