@@ -2,198 +2,122 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CloudCut Pro | The Master Editor</title>
-    <script src="https://unpkg.com/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js"></script>
+    <title>CloudCut</title>
+    <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js"></script>
     <style>
-        :root {
-            --bg: #0a0a0a; --panel: #121212; --accent: #00f2ea;
-            --text: #ffffff; --border: #282828; --playhead: #ff4545;
-        }
-        body {
-            margin: 0; background: var(--bg); color: var(--text);
-            font-family: 'Inter', sans-serif; display: flex; flex-direction: column; height: 100vh; overflow: hidden;
-        }
-        header {
-            height: 50px; background: var(--panel); border-bottom: 1px solid var(--border);
-            display: flex; align-items: center; padding: 0 20px; justify-content: space-between;
-        }
+        :root { --bg: #0a0a0a; --panel: #121212; --accent: #00f2ea; --text: #fff; --border: #282828; }
+        body { margin: 0; background: var(--bg); color: var(--text); font-family: sans-serif; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        header { height: 50px; background: var(--panel); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 20px; justify-content: space-between; }
         .workspace { display: flex; flex: 1; overflow: hidden; }
-        .sidebar {
-            width: 290px; background: var(--panel); border-right: 1px solid var(--border);
-            padding: 20px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto;
-        }
-        .sidebar h3 { font-size: 10px; color: #666; text-transform: uppercase; margin: 10px 0 5px 0; }
-        .preview { flex: 1; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
-        video { width: 85%; max-height: 60%; border-radius: 4px; border: 1px solid #333; background: #000; }
-        
-        button {
-            width: 100%; padding: 10px; background: #222; color: white; border: 1px solid var(--border);
-            border-radius: 6px; cursor: pointer; font-size: 12px; transition: 0.2s;
-        }
-        button:hover { border-color: var(--accent); background: #2a2a2a; }
-        input[type="text"], input[type="range"], select {
-            width: 100%; padding: 8px; background: #1a1a1a; border: 1px solid var(--border); color: white; border-radius: 4px; box-sizing: border-box;
-        }
-        .export-btn { background: var(--accent); color: black; font-weight: bold; margin-top: auto; padding: 15px; font-size: 14px; }
-
-        /* Timeline */
-        .timeline { height: 260px; background: var(--panel); border-top: 1px solid var(--border); position: relative; overflow-x: auto; }
-        .playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--playhead); left: 120px; z-index: 10; pointer-events: none; }
-        .track { height: 50px; display: flex; align-items: center; border-bottom: 1px solid #1a1a1a; }
-        .track-label { width: 120px; font-size: 11px; color: #555; padding-left: 15px; background: var(--panel); z-index: 5; position: sticky; left: 0; }
-        .track-content { flex: 1; height: 35px; background: #181818; position: relative; min-width: 1200px; }
-        .clip { position: absolute; height: 100%; background: linear-gradient(90deg, #00f2ea, #007bff); border-radius: 4px; color: black; font-size: 10px; font-weight: bold; display: flex; align-items: center; padding: 0 10px; }
-        
-        .split-marker { position: absolute; top: 0; bottom: 0; width: 2px; background: white; z-index: 4; }
-        #status { font-size: 12px; color: var(--accent); font-weight: bold; }
+        .sidebar { width: 280px; background: var(--panel); border-right: 1px solid var(--border); padding: 20px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+        .preview { flex: 1; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        video { width: 80%; border-radius: 4px; border: 1px solid #333; }
+        button { width: 100%; padding: 10px; background: #222; color: white; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+        button:hover { border-color: var(--accent); }
+        .export-btn { background: var(--accent); color: #000; font-weight: bold; margin-top: auto; }
+        #status { font-size: 12px; color: var(--accent); }
+        /* Simple Timeline */
+        .timeline { height: 150px; background: var(--panel); border-top: 1px solid var(--border); padding: 20px; }
+        .track { height: 40px; background: #1a1a1a; border-radius: 4px; position: relative; border: 1px dashed #333; }
     </style>
 </head>
 <body>
 
 <header>
-    <div style="font-weight: 800; color: var(--accent); letter-spacing: 1px;">CLOUDCUT PRO MASTER</div>
-    <div id="status">Engine: Initializing...</div>
+    <div style="font-weight: bold; color: var(--accent);">CLOUDCUT PRO</div>
+    <div id="status">Checking Browser...</div>
 </header>
 
 <div class="workspace">
     <div class="sidebar">
-        <div>
-            <h3>1. Media</h3>
-            <input type="file" id="upload" hidden accept="video/*">
-            <button onclick="document.getElementById('upload').click()">+ Import Video</button>
-        </div>
-
-        <div>
-            <h3>2. Text & Speed</h3>
-            <input type="text" id="overlayText" placeholder="Caption...">
-            <label style="font-size: 10px; color: #888; margin-top: 8px; display: block;">Playback Speed</label>
-            <select id="speed">
-                <option value="0.5">0.5x (Slow Motion)</option>
-                <option value="1.0" selected>1.0x (Normal)</option>
-                <option value="1.5">1.5x (Fast)</option>
-                <option value="2.0">2.0x (Hyper)</option>
-            </select>
-        </div>
-
-        <div>
-            <h3>3. Audio Mix</h3>
-            <label style="font-size: 10px; color: #888;">Pitch Shift</label>
-            <input type="range" id="pitch" min="0.5" max="2.0" step="0.1" value="1.0">
-            <label style="font-size: 10px; color: #888; margin-top: 5px; display: block;">Volume</label>
-            <input type="range" id="volume" min="0" max="2" step="0.1" value="1.0">
-        </div>
-
-        <div>
-            <h3>4. Editing</h3>
-            <button onclick="splitAction()">✂️ Split / Trim Start</button>
-            <button id="fadeBtn" onclick="toggleFade()" style="margin-top: 5px;">🌑 Fade-out: OFF</button>
-        </div>
-
+        <input type="file" id="upload" hidden accept="video/*">
+        <button onclick="document.getElementById('upload').click()">+ Import Video</button>
+        
+        <h3 style="font-size: 10px; color: #666; margin-top: 20px;">EFFECTS</h3>
+        <button onclick="applyTrim()">✂️ Trim Start</button>
+        
+        <h3 style="font-size: 10px; color: #666;">AUDIO</h3>
+        <label style="font-size: 10px;">Pitch</label>
+        <input type="range" id="pitch" min="0.5" max="2.0" step="0.1" value="1.0">
+        
         <button class="export-btn" id="exportBtn">RENDER & DOWNLOAD</button>
     </div>
 
     <div class="preview">
         <video id="player" controls></video>
-        <div id="text-preview" style="position: absolute; color: white; font-weight: bold; pointer-events: none; font-size: 24px; text-shadow: 2px 2px 4px #000;"></div>
     </div>
 </div>
 
 <div class="timeline">
-    <div class="playhead" id="playhead"></div>
-    <div class="track"><div class="track-label">VIDEO</div><div class="track-content" id="v-track-cont"><div class="clip" id="v-clip" style="display:none; width: 800px;">source_v</div></div></div>
-    <div class="track"><div class="track-label">AUDIO</div><div class="track-content"><div class="clip" id="a-clip" style="display:none; width: 800px; background: #8e44ad; color: white;">source_a</div></div></div>
+    <div class="track" id="v-track">
+        <div id="clip-ui" style="display:none; position:absolute; height:100%; background:var(--accent); color:black; font-size:10px; padding: 5px; border-radius:4px;">Video Clip</div>
+    </div>
 </div>
 
 <script>
     const { createFFmpeg, fetchFile } = FFmpeg;
-    const ffmpeg = createFFmpeg({ log: true });
-    const player = document.getElementById('player');
+    
+    // FIX: CorePath helps FFmpeg find the engine components without security blocks
+    const ffmpeg = createFFmpeg({ 
+        log: true,
+        corePath: 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.11.0/dist/ffmpeg-core.js'
+    });
+
     const status = document.getElementById('status');
-    const overlayInput = document.getElementById('overlayText');
-    const textPreview = document.getElementById('text-preview');
+    const player = document.getElementById('player');
 
-    let splitTime = null;
-    let fadeEnabled = false;
-
-    (async () => {
-        try { await ffmpeg.load(); status.innerText = "Engine: Ready"; } 
-        catch(e) { status.innerText = "Error: Check Console"; }
-    })();
-
-    overlayInput.oninput = () => { textPreview.innerText = overlayInput.value; };
+    async function startEngine() {
+        try {
+            status.innerText = "Loading Engine (ST Mode)...";
+            await ffmpeg.load();
+            status.innerText = "Engine Ready ✅";
+        } catch (err) {
+            console.error(err);
+            status.innerText = "Engine Failed. Use Chrome/Edge.";
+        }
+    }
+    startEngine();
 
     document.getElementById('upload').onchange = (e) => {
         const file = e.target.files[0];
         player.src = URL.createObjectURL(file);
-        document.getElementById('v-clip').style.display = 'flex';
-        document.getElementById('a-clip').style.display = 'flex';
-        status.innerText = "Loaded: " + file.name;
+        document.getElementById('clip-ui').style.display = 'block';
+        document.getElementById('clip-ui').style.width = '100%';
+        status.innerText = "Ready to Render: " + file.name;
     };
 
-    player.ontimeupdate = () => {
-        const progress = (player.currentTime / (player.duration || 1)) * 800;
-        document.getElementById('playhead').style.left = (120 + progress) + "px";
-    };
-
-    function splitAction() {
-        if (!player.duration) return;
-        splitTime = player.currentTime;
-        const marker = document.createElement('div');
-        marker.className = 'split-marker';
-        marker.style.left = (player.currentTime / player.duration * 800) + "px";
-        document.getElementById('v-track-cont').appendChild(marker);
-        status.innerText = `Trimmed Start: ${splitTime.toFixed(1)}s`;
-    }
-
-    function toggleFade() {
-        fadeEnabled = !fadeEnabled;
-        document.getElementById('fadeBtn').innerText = fadeEnabled ? "🌑 Fade-out: ON" : "🌑 Fade-out: OFF";
+    let trimTime = 0;
+    function applyTrim() {
+        trimTime = player.currentTime;
+        status.innerText = "Trimmed: Starts at " + trimTime.toFixed(1) + "s";
     }
 
     document.getElementById('exportBtn').onclick = async () => {
         const file = document.getElementById('upload').files[0];
-        if (!file) return alert("Select media first.");
+        if (!file) return alert("Upload a video first!");
 
-        status.innerText = "Processing Render...";
+        status.innerText = "Processing... (Stay on this page)";
+        
         ffmpeg.FS('writeFile', 'input.mp4', await fetchFile(file));
 
         const pitch = document.getElementById('pitch').value;
-        const vol = document.getElementById('volume').value;
-        const speed = parseFloat(document.getElementById('speed').value);
         const freq = 44100 * pitch;
-        
-        // Speed logic: Video pts must be inverted (0.5x speed = 2.0 pts)
-        const videoPts = 1 / speed;
-        
-        let args = ['-i', 'input.mp4'];
-        if (splitTime) args.push('-ss', splitTime.toString());
 
-        let vFilter = `setpts=${videoPts}*PTS,format=yuv420p`;
-        if (fadeEnabled) {
-            const dur = (player.duration - (splitTime || 0)) * videoPts;
-            vFilter += `,fade=t=out:st=${dur - 1}:d=1`;
-        }
-
-        // Audio Filters: Change Pitch -> Apply Speed -> Set Volume
-        // Note: atempo only supports 0.5 to 2.0 range
-        let aFilter = `[0:a]asetrate=${freq},atempo=${1/pitch},atempo=${speed},volume=${vol}[outa]`;
-
-        args.push(
-            '-vf', vFilter,
-            '-filter_complex', aFilter,
+        // Command: Trim (-ss) + Pitch (asetrate/atempo)
+        await ffmpeg.run(
+            '-i', 'input.mp4',
+            '-ss', trimTime.toString(),
+            '-filter_complex', `[0:a]asetrate=${freq},atempo=${1/pitch}[outa]`,
             '-map', '0:v', '-map', '[outa]',
-            '-c:v', 'libx264', '-preset', 'ultrafast',
+            '-preset', 'ultrafast',
             'output.mp4'
         );
-
-        await ffmpeg.run(...args);
 
         const data = ffmpeg.FS('readFile', 'output.mp4');
         const url = URL.createObjectURL(new Blob([data.buffer], { type: 'video/mp4' }));
         const a = document.createElement('a');
-        a.href = url; a.download = `cloudcut_master_${speed}x.mp4`; a.click();
-        status.innerText = "Success! Video Saved.";
+        a.href = url; a.download = "edit.mp4"; a.click();
+        status.innerText = "Done!";
     };
 </script>
 </body>
